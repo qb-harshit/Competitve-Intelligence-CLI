@@ -4,6 +4,8 @@ __pycache__/
 *$py.class
 *.so
 *.egg-info/
+competitive_intel.egg-info/
+competitive_intel_cli.egg-info/
 dist/
 build/
 *.egg
@@ -14,8 +16,8 @@ build/
 venv/
 env/
 
-# Data (user-generated, not tracked)
-data/
+# User data (scraped content, not tracked)
+/data/
 
 # IDE
 .idea/

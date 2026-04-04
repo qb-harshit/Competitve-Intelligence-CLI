@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "competitive-intel-cli"
+version = "1.0.0"
+description = "B2B competitive intelligence harness for AI-powered terminals. Works with Claude Code, Cursor, Codex, and any CLI with an AI assistant."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+    {name = "Harshit Jain"}
+]
+keywords = ["competitive-intelligence", "web-scraping", "b2b", "crawl4ai", "claude-code", "cursor", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "crawl4ai>=0.7.4",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.3.0",
+    "requests>=2.32.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/qb-harshit/Competitve-Intelligence-CLI"
+Repository = "https://github.com/qb-harshit/Competitve-Intelligence-CLI"
+Newsletter = "https://newsletter.qback.ai/"
+
+[project.scripts]
+cintel = "competitive_intel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["competitive_intel*"]
+
+[tool.setuptools.package-data]
+competitive_intel = ["data/*.md"]

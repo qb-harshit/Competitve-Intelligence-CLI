@@ -1,164 +1,132 @@
 # Competitive Intelligence CLI
 
-A B2B competitive intelligence toolkit built on [Crawl4AI](https://github.com/unclecode/crawl4ai). Scrape competitor websites, extract pricing data, analyze SEO, and generate competitive reports.
+A B2B competitive intelligence harness that works with **any AI-powered terminal** — Claude Code, Cursor, Codex, or plain CLI. Built on [Crawl4AI](https://github.com/unclecode/crawl4ai).
 
-**Works natively with Claude Code** — no API keys needed. Claude acts as the AI analysis layer while Python scripts handle the scraping.
+**No API keys needed.** Your AI terminal is the brain. `cintel` handles the scraping.
 
-## Newsletter
+## Install
 
-Subscribe to my newsletter as I build tools like these for product marketing: [newsletter.qback.ai](https://newsletter.qback.ai/)
+```bash
+pip install competitive-intel-cli
+cintel init
+cintel skill --install   # auto-detects Claude Code / Cursor / Codex
+```
 
-## Disclaimer
-
-This is a starting point for competitive intelligence. Customize the scrapers, prompts, and analysis for your specific use case. Always respect robots.txt and terms of service.
-
-## Quick Start (Claude Code)
-
+Or install from source:
 ```bash
 git clone https://github.com/qb-harshit/Competitve-Intelligence-CLI.git
 cd Competitve-Intelligence-CLI
-bash setup.sh
+pip install -e .
+cintel init
+cintel skill --install
 ```
 
-Then open the directory in Claude Code and start talking:
+## Usage
 
-> "Add Stripe as a competitor. Their website is https://stripe.com"
+### Just Talk to Your AI Terminal
 
-Or use slash commands:
-```
-/add-company Stripe https://stripe.com
-/scrape-pricing Stripe https://stripe.com/pricing
-/analyze-seo Stripe https://stripe.com
-/full-report Stripe
-/compare Stripe Adyen
-```
+After installing the skill, open your AI terminal and say:
 
-## Quick Start (Standalone)
+> "Do competitive intelligence on Stripe. Their website is https://stripe.com"
+
+The AI will automatically:
+1. Scrape the homepage
+2. Find and scrape the sitemap
+3. Extract pricing data
+4. Run SEO analysis
+5. Produce a full competitive report
+
+### Or Use Commands Directly
 
 ```bash
-pip install -r requirements.txt
-pip install openai  # only needed for standalone mode
-crawl4ai-setup
-export OPENAI_API_KEY=sk-your-key
-python main.py
+cintel scrape homepage "Stripe" "https://stripe.com"
+cintel scrape sitemap "Stripe" "https://stripe.com/sitemap.xml" --keywords "features,pricing"
+cintel scrape pricing "Stripe" "https://stripe.com/pricing"
+cintel scrape seo "Stripe" "https://stripe.com"
+cintel list
+cintel view "Stripe"
+cintel view "Stripe" --section homepage
 ```
 
-## What It Does
+## How It Works
 
-### Scraping Tools
-- **Homepage Scraper** — Extracts clean text content from any webpage, strips navigation/ads/clutter
-- **Sitemap Analyzer** — Parses XML sitemaps, categorizes URLs by type (features, pricing, docs, customers, FAQ), scrapes selected pages concurrently (5x faster)
-- **Pricing Scraper** — Detects prices in 10 currencies, finds plan names, billing periods, discounts, free trials, and "contact sales" indicators
-- **SEO Analyzer** — Extracts meta tags, Open Graph, Twitter Cards, schema markup. Produces a B2B-focused SEO score (0-100) with specific recommendations
-
-### Analysis (Claude Code Mode)
-When used with Claude Code, analysis is done by Claude directly — no API calls:
-- Claude reads the scraped JSON data
-- Produces structured competitive intelligence reports
-- Generates side-by-side competitor comparisons and battlecards
-- Uses the prompt library (`prompts/prompt_library.md`) with 80+ B2B-focused analysis prompts
-
-### Analysis (Standalone Mode)
-When used standalone, analysis is powered by OpenAI:
-- Configure model via `OPENAI_MODEL` env var (default: gpt-4o-mini)
-- Supports any OpenAI-compatible model
-- See `.env.example` for configuration options
-
-## Available Commands
-
-### Scraper CLI
-
-Each scraper can be run directly from the command line:
-
-```bash
-# Scrape a homepage
-python -m scrapers.homepage_scraper "Stripe" "https://stripe.com"
-
-# Analyze a sitemap and scrape feature pages
-python -m scrapers.sitemap_analyzer "Stripe" "https://stripe.com/sitemap.xml" "features,pricing" "all"
-
-# Scrape pricing data
-python -m scrapers.price_stock_scraper "Stripe" "https://stripe.com/pricing"
-
-# Analyze SEO and meta tags
-python -m scrapers.meta_seo_scraper "Stripe" "https://stripe.com"
+```
+┌─────────────────────────────────────────────────┐
+│  Your AI Terminal (Claude Code / Cursor / Codex) │
+│                                                   │
+│  "analyze Stripe as a competitor"                 │
+│         │                                         │
+│         ▼                                         │
+│  Reads skill.md → knows about cintel commands     │
+│         │                                         │
+│         ▼                                         │
+│  Runs: cintel scrape homepage "Stripe" "url"      │
+│  Runs: cintel scrape pricing "Stripe" "url"       │
+│  Runs: cintel scrape seo "Stripe" "url"           │
+│         │                                         │
+│         ▼                                         │
+│  Reads: data/companies/stripe_data.json           │
+│         │                                         │
+│         ▼                                         │
+│  AI analyzes the data and produces a report       │
+└─────────────────────────────────────────────────┘
 ```
 
-### Claude Code Slash Commands
+The AI terminal is the brain. `cintel` is the hands.
+
+## Commands
 
 | Command | Description |
 |---------|-------------|
-| `/add-company <name> <url>` | Add a competitor and scrape their homepage |
-| `/scrape-pricing <name> <url>` | Extract pricing data from a pricing page |
-| `/analyze-seo <name> <url>` | Run SEO analysis on a URL |
-| `/full-report <name>` | Generate comprehensive competitive intelligence report |
-| `/compare <name1> <name2>` | Compare competitors side by side |
+| `cintel init` | Initialize workspace and copy prompt library |
+| `cintel scrape homepage <company> <url>` | Scrape homepage content |
+| `cintel scrape sitemap <company> <url>` | Discover and scrape pages from sitemap |
+| `cintel scrape pricing <company> <url>` | Extract pricing data |
+| `cintel scrape seo <company> <url>` | Analyze SEO and meta tags |
+| `cintel list` | List all tracked companies |
+| `cintel view <company>` | View company data summary |
+| `cintel view <company> -s <section>` | View specific section (homepage, features, pricing_data, seo_data) |
+| `cintel skill` | Print the AI skill file |
+| `cintel skill --install` | Auto-detect terminal and install skill |
+| `cintel skill --install claude-code` | Install for Claude Code (CLAUDE.md) |
+| `cintel skill --install cursor` | Install for Cursor (.cursor/rules/) |
+| `cintel skill --install codex` | Install for Codex (AGENTS.md) |
 
-### Standalone Menu
+## What Gets Scraped
 
-```bash
-python main.py
+- **Homepage** — Clean text content, navigation stripped, structure preserved
+- **Sitemap Pages** — Auto-categorized into features, products, pricing, customers, FAQ, API, docs. Concurrent scraping (5 pages at once)
+- **Pricing** — Prices in 10 currencies, plan names, billing periods, discounts, free trials, enterprise/contact-sales indicators
+- **SEO** — Meta tags, Open Graph, Twitter Cards, schema markup, B2B SEO score (0-100), trust signals (SOC2, ISO, GDPR, HIPAA)
+
+## Data
+
 ```
-
-Interactive menu with options 1-9 for all operations.
-
-## File Structure
-
+data/companies/
+├── stripe_data.json              # All scraped data
+├── stripe/
+│   └── full_report.md            # Analysis reports
+└── adyen_data.json
 ```
-competitive-intelligence-cli/
-├── CLAUDE.md                    # Claude Code integration instructions
-├── .claude/commands/            # Slash commands for Claude Code
-│   ├── add-company.md
-│   ├── scrape-pricing.md
-│   ├── analyze-seo.md
-│   ├── full-report.md
-│   └── compare.md
-├── scrapers/
-│   ├── homepage_scraper.py      # Homepage content extraction
-│   ├── sitemap_analyzer.py      # Sitemap parsing + concurrent page scraping
-│   ├── price_stock_scraper.py   # Pricing and availability extraction
-│   └── meta_seo_scraper.py      # SEO scoring and meta tag analysis
-├── utils/
-│   ├── sanitize.py              # Path/URL sanitization (security)
-│   └── prompt_executor.py       # OpenAI integration (standalone mode only)
-├── prompts/
-│   └── prompt_library.md        # 80+ B2B analysis prompt templates
-├── data/companies/              # Scraped data (gitignored)
-├── main.py                      # Standalone interactive CLI
-├── setup.sh                     # One-command setup
-└── requirements.txt
-```
-
-## Data Storage
-
-- **Company JSON**: `data/companies/<company>_data.json` — all scraped content
-- **Reports**: `data/companies/<company>/<analysis>.md` — analysis results
 
 ## Security
 
-- **Path traversal protection** — company names are sanitized (alphanumeric, underscore, hyphen only)
-- **SSRF protection** — URLs are validated against private IP ranges (localhost, RFC 1918, cloud metadata)
-- **Recursive sitemap limits** — depth limit of 3, max 5000 URLs, cycle detection
-- **No secrets in repo** — `.env` is gitignored, `.env.example` provided
-
-## Example Workflow
-
-1. **Add competitor**: `/add-company Stripe https://stripe.com`
-2. **Scrape sitemap**: Ask Claude to "scrape Stripe's sitemap at https://stripe.com/sitemap.xml for features and pricing pages"
-3. **Get pricing**: `/scrape-pricing Stripe https://stripe.com/pricing`
-4. **SEO check**: `/analyze-seo Stripe https://stripe.com`
-5. **Full report**: `/full-report Stripe`
-6. **Compare**: `/compare Stripe Adyen`
-7. **Review**: Check reports in `data/companies/stripe/`
+- Path traversal protection on all file operations
+- SSRF protection — blocks localhost, private IPs, cloud metadata endpoints
+- Recursive sitemap depth limits (max 3) with cycle detection
+- URL validation on all inputs
+- No secrets stored or transmitted
 
 ## Prompt Library
 
-See `prompts/prompt_library.md` for 80+ copy-paste-ready B2B analysis prompts across 12 categories:
-- Feature Analysis, Pricing Analysis, Competitive Analysis
-- Technical Analysis, Business Analysis, Customer Analysis
-- FAQ Analysis, Sales & Marketing, Security & Compliance
-- Integration & API Analysis
+`cintel init` copies `prompts/prompt_library.md` with 80+ B2B analysis templates:
+
+Feature Analysis, Pricing Analysis, Competitive Analysis, Technical Analysis, Business Analysis, Customer Analysis, FAQ Analysis, Sales & Marketing, Security & Compliance, Integration & API
+
+## Newsletter
+
+Subscribe as I build tools like these: [newsletter.qback.ai](https://newsletter.qback.ai/)
 
 ---
 
-Built with [Crawl4AI](https://github.com/unclecode/crawl4ai) | [Newsletter](https://newsletter.qback.ai/)
+Built with [Crawl4AI](https://github.com/unclecode/crawl4ai)
