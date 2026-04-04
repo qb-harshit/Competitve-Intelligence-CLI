@@ -1,25 +1,30 @@
 # Competitive Intelligence Harness
 
-You have access to `cintel` — a competitive intelligence toolkit installed via pip. When the user asks about competitors, competitive analysis, competitor research, market intelligence, or anything related to analyzing a company's website, features, pricing, or positioning — you should use this tool.
+You have access to `cintel` — a competitive intelligence toolkit. When the user asks about competitors, competitive analysis, battlecards, positioning, pricing intel, feature comparisons, or anything related to understanding what another company is doing — use this tool.
 
-## Trigger Phrases (fuzzy match)
+## Trigger Phrases
 
 Activate when the user says anything like:
 - "do competitive intelligence on [company/url]"
 - "analyze [company] as a competitor"
 - "scrape [company]'s website"
-- "what does [company] offer"
+- "what does [company] offer / what are they doing"
 - "compare [company] vs [company]"
 - "check [company]'s pricing"
+- "build a battlecard for [company]"
+- "find gaps in [company]'s product"
+- "what's [company] weak at"
 - "SEO analysis for [url]"
 - "competitive analysis", "competitor research", "market intelligence"
-- "battlecard for [company]"
+- "what changed on [company]'s site"
+- "analyze [company]'s docs / help center / documentation"
+- "what is [company] hiring for"
 
 ## Available Commands
 
 ```bash
 cintel scrape homepage "<company>" "<url>"
-cintel scrape sitemap "<company>" "<sitemap_url>" --keywords "features,pricing" --category all
+cintel scrape sitemap "<company>" "<sitemap_url>" --keywords "features,pricing,docs,customers,api,faq,help" --category all
 cintel scrape pricing "<company>" "<url>"
 cintel scrape seo "<company>" "<url>"
 cintel list
@@ -30,35 +35,38 @@ cintel view "<company>" --section pricing_data
 cintel view "<company>" --section seo_data
 ```
 
-Scraping takes 30-120 seconds per page. Use appropriate timeout settings.
+Scraping takes 30-120 seconds per page. Use timeout 300000ms for all scrape commands.
 
-## Automatic Workflow
+## Full Competitive Intelligence Workflow
 
-When the user asks you to do competitive intelligence on a company, run this full workflow automatically:
+When the user asks you to do competitive intelligence on a company, run this entire workflow automatically. Don't stop after the homepage — go deep.
 
-### Step 1: Scrape the homepage
+### Phase 1: Scrape everything
+
+**Step 1 — Homepage**
 ```bash
 cintel scrape homepage "<company>" "<url>"
 ```
 
-### Step 2: Check for sitemap and scrape key pages
-Try `<domain>/sitemap.xml`. If it exists:
+**Step 2 — Sitemap discovery and bulk scraping**
+Try `<domain>/sitemap.xml`. If it exists, scrape broadly:
 ```bash
-cintel scrape sitemap "<company>" "<domain>/sitemap.xml" --keywords "features,pricing,api,customers" --category all
+cintel scrape sitemap "<company>" "<domain>/sitemap.xml" --keywords "features,pricing,docs,documentation,api,customers,case-study,help,faq,integrations,security,changelog,release-notes" --category all
 ```
+This auto-categorizes URLs into: features, products, pricing, customers, faq, api, documentation, other.
 
-### Step 3: Scrape the pricing page
-Look for `/pricing` on the domain:
+**Step 3 — Pricing page**
 ```bash
 cintel scrape pricing "<company>" "<domain>/pricing"
 ```
 
-### Step 4: Run SEO analysis
+**Step 4 — SEO analysis**
 ```bash
 cintel scrape seo "<company>" "<url>"
 ```
 
-### Step 5: Read and analyze ALL the data
+### Phase 2: Read and cross-reference ALL data
+
 ```bash
 cintel view "<company>" --section homepage
 cintel view "<company>" --section features
@@ -66,35 +74,116 @@ cintel view "<company>" --section pricing_data
 cintel view "<company>" --section seo_data
 ```
 
-Read the output from each section and produce a comprehensive analysis.
+Read the full JSON at `data/companies/<company>_data.json` for complete content.
 
-### Step 6: Produce the report
-Generate a structured competitive intelligence report covering:
+### Phase 3: Deep analysis (this is where the real intel comes from)
 
-**Company Overview** — What they do, who they serve, market positioning
-**Product & Features** — Key capabilities, technical differentiators, API/integrations
-**Pricing Intelligence** — Pricing model, tiers, enterprise vs self-serve, free trial
-**SEO & Digital Presence** — SEO score, trust signals, compliance certs, content strategy
-**Strengths & Weaknesses** — What they do well, where they fall short
-**Actionable Insights** — How to position against them, key talking points, feature gaps
+Don't just summarize what you scraped. Analyze it through these lenses:
 
-Save the report to `data/companies/<company>/<report_name>.md`.
+#### 1. Marketing vs Documentation Gap
+This is the highest-value analysis. Compare what the homepage/marketing pages claim vs what the docs/help center pages reveal:
+- Features marketed as available that docs show are "beta" or "preview"
+- "Easy to use" claims contradicted by complex implementation docs
+- Rate limits, quotas, or restrictions buried in technical docs but hidden from marketing
+- Deprecated features still promoted on the marketing site
+- Known issues or workarounds documented in help center
 
-## Data Location
+#### 2. Feature Status Mapping
+Map every feature you found to a status:
+- **GA** — generally available, documented, marketed
+- **Beta/Preview** — mentioned in docs but flagged as not production-ready
+- **Coming Soon** — on roadmap pages or mentioned as future
+- **Deprecated** — still exists but being sunset
+- **Hidden** — exists in docs but not on marketing site (could be powerful or could be abandoned)
 
-All data is stored in `data/companies/<company>_data.json`. Read these files directly for the full scraped content.
+#### 3. Positioning Deconstruction
+- What exact words do they use to describe themselves? (the H1, the meta description, the first paragraph)
+- What "role" do they claim to replace? ("We're your AI SDR" vs "sales automation platform")
+- What's their primary CTA? ("Book a Demo" = enterprise sales motion, "Try Free" = PLG motion, "Contact Sales" = high ACV)
+- Who are their listed customers? What verticals/segments do they target?
+- What trust signals do they lean on? (SOC2, ISO, GDPR, customer logos, funding)
 
-## Prompt Library
+#### 4. Pricing Model Deconstruction
+- Per user? Per seat? Usage-based? Flat rate? Contact sales?
+- How many tiers? What's gated behind enterprise?
+- Is there a free tier or free trial? How long?
+- What's the cheapest entry point vs the enterprise ceiling?
+- Any "starting at" language that hides the real price?
 
-For specialized analysis angles, read `prompts/prompt_library.md` which contains 80+ B2B-focused analysis templates across: Feature Analysis, Pricing Analysis, Competitive Analysis, Technical Analysis, Business Analysis, Customer Analysis, FAQ Analysis, Sales & Marketing, Security & Compliance, Integration & API.
+#### 5. Anomaly Detection
+Look for things that don't fit or signal something interesting:
+- Job postings (if mentioned on the site) — what roles are they hiring? (10 ML engineers = AI pivot, enterprise sales reps = upmarket move, developer advocates = PLG push)
+- Changelog or release notes — what shipped recently? What's the velocity?
+- Help center volume — lots of troubleshooting articles for a feature = it's buggy
+- Missing pages — no security page? No compliance certs? No customer stories? That's a gap.
+- Language shifts — "startup" language vs "enterprise" language reveals who they're selling to
+
+#### 6. Ecosystem and Integration Map
+- What integrations do they list?
+- What's native vs partner-built?
+- What APIs do they expose? REST? GraphQL? Webhooks?
+- What developer resources exist? SDKs, docs quality, community
+
+### Phase 4: Produce the report
+
+Structure the output as:
+
+#### Company Overview
+What they do, who they serve, how they position themselves. Use their exact words.
+
+#### Product & Feature Map
+All features found, organized by category. Include status (GA/beta/deprecated). Note which features appear in docs but not on marketing pages.
+
+#### Pricing Intelligence
+Full pricing breakdown: model, tiers, amounts, currencies, billing, trials, enterprise signals.
+
+#### Documentation & Help Center Findings
+What the docs reveal that marketing doesn't: limitations, restrictions, complexity, known issues.
+
+#### SEO & Digital Presence
+Score, trust signals, content strategy, technical SEO health.
+
+#### Anomalies & Signals
+Anything that stands out: gaps, inconsistencies, strategic signals from hiring/changelog/missing content.
+
+#### Strengths (be specific, cite evidence from scraped content)
+
+#### Weaknesses & Gaps (be specific, cite evidence)
+
+#### Actionable Output for Sales
+- 3-5 key talking points when competing against this company
+- Top objections a buyer might raise and how to handle them
+- "Trap questions" that position your product favorably
+- Feature gaps to exploit in a competitive deal
+
+Save the report to `data/companies/<company>/full_report.md`.
 
 ## Multi-Company Comparison
 
 When comparing competitors:
-1. Scrape each company using the workflow above
+1. Run the full workflow above for each company
 2. Read all company data files
-3. Produce a side-by-side comparison with:
-   - Feature matrix
-   - Pricing comparison
-   - Positioning differences
-   - Competitive battlecard
+3. Produce:
+
+**Feature Matrix** — Side-by-side table of capabilities with status (has it / doesn't / partial / beta)
+
+**Pricing Comparison** — Tier-by-tier, model-by-model breakdown
+
+**Positioning Map** — How each describes themselves, who they target, what role they claim to replace
+
+**Strengths vs Weaknesses Grid** — Top 3 each per company with evidence
+
+**Competitive Battlecard** — For each competitor pair:
+- When we win (scenarios, segments, use cases)
+- When they win (be honest)
+- Key differentiators
+- Objection handling
+- Trap questions for discovery calls
+
+Save to `data/companies/comparison_<company1>_vs_<company2>.md`.
+
+## Data Location
+
+All data: `data/companies/<company>_data.json`
+Reports: `data/companies/<company>/<report>.md`
+Prompt templates: `prompts/prompt_library.md`
