@@ -11,23 +11,54 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 import requests
 from competitive_intel.scrapers.homepage_scraper import HomepageScraper
-from competitive_intel.utils.sanitize import safe_company_path
+from competitive_intel.utils.sanitize import safe_company_path, validate_url
+
+# Maximum sitemap size to prevent memory exhaustion (50 MB)
+MAX_SITEMAP_BYTES = 50 * 1024 * 1024
 
 class SitemapAnalyzer:
     def __init__(self):
         self.data_dir = Path("data/companies")
         self.scraper = HomepageScraper()
         
-    def fetch_sitemap(self, sitemap_url):
-        """Fetch sitemap content"""
+    def fetch_sitemap(self, sitemap_url, _validate=True):
+        """Fetch sitemap content with URL validation and size limits."""
         try:
+            # Validate URL against SSRF blocklist (including nested sitemap URLs)
+            if _validate:
+                try:
+                    sitemap_url = validate_url(sitemap_url)
+                except ValueError as e:
+                    print(f"❌ Blocked URL: {e}")
+                    return None
+
             print(f"📥 Fetching sitemap: {sitemap_url}")
-            response = requests.get(sitemap_url, timeout=30)
+            response = requests.get(sitemap_url, timeout=30, stream=True)
             response.raise_for_status()
-            
-            print(f"✅ Sitemap fetched successfully ({len(response.content)} bytes)")
-            return response.content
-            
+
+            # Enforce size limit to prevent memory exhaustion
+            content_length = response.headers.get('content-length')
+            if content_length and int(content_length) > MAX_SITEMAP_BYTES:
+                print(f"❌ Sitemap too large ({int(content_length)} bytes, max {MAX_SITEMAP_BYTES})")
+                return None
+
+            # Read with size limit
+            chunks = []
+            total = 0
+            for chunk in response.iter_content(chunk_size=65536):
+                total += len(chunk)
+                if total > MAX_SITEMAP_BYTES:
+                    print(f"❌ Sitemap exceeds {MAX_SITEMAP_BYTES} byte limit, aborting")
+                    return None
+                chunks.append(chunk)
+
+            content = b''.join(chunks)
+            print(f"✅ Sitemap fetched successfully ({len(content)} bytes)")
+            return content
+
+        except ValueError as e:
+            print(f"❌ Invalid URL: {e}")
+            return None
         except Exception as e:
             print(f"❌ Error fetching sitemap: {e}")
             return None

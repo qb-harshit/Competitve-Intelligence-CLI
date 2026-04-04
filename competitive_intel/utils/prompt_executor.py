@@ -4,8 +4,12 @@ Prompt executor for running analysis prompts on company data
 
 import json
 import os
-from openai import OpenAI
 from datetime import datetime
+
+try:
+    from openai import OpenAI
+except ImportError:
+    OpenAI = None
 from pathlib import Path
 from typing import Dict, List, Optional
 from competitive_intel.utils.sanitize import sanitize_name, safe_company_path, safe_company_dir
