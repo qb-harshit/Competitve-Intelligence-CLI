@@ -2,7 +2,7 @@
 """
 cintel — Competitive Intelligence CLI
 
-A harness for AI-powered terminals (Claude Code, Cursor, Codex).
+A harness for terminal agents (Claude Code, Cursor, Codex).
 The AI assistant invokes these commands; the analysis happens in the AI's own brain.
 """
 
@@ -388,7 +388,7 @@ def _detect_terminal():
 def main():
     parser = argparse.ArgumentParser(
         prog="cintel",
-        description="Competitive Intelligence CLI — a harness for AI-powered terminals",
+        description="Competitive Intelligence CLI — a harness for terminal agents",
         epilog="After install: cintel init && cintel skill --install"
     )
     parser.add_argument("--version", action="version", version="%(prog)s 1.0.0")

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "competitive-intel-cli"
 version = "1.0.0"
-description = "B2B competitive intelligence harness for AI-powered terminals. Works with Claude Code, Cursor, Codex, and any CLI with an AI assistant."
+description = "B2B competitive intelligence harness for terminal agents. Works with Claude Code, Cursor, Codex — your agent is the brain, cintel is the hands."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
