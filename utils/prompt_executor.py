@@ -8,6 +8,7 @@ from openai import OpenAI
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
+from utils.sanitize import sanitize_name, safe_company_path, safe_company_dir
 
 class PromptExecutor:
     def __init__(self):
@@ -28,7 +29,7 @@ class PromptExecutor:
     def load_company_data(self, company_name: str) -> Optional[Dict]:
         """Load company data from JSON file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             if not company_file.exists():
                 print(f"❌ Company file not found: {company_file}")
@@ -46,7 +47,7 @@ class PromptExecutor:
     def save_analysis_result(self, company_name: str, analysis_name: str, result: str) -> bool:
         """Save analysis result to company data and markdown file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             # Load existing data
             with open(company_file, 'r', encoding='utf-8') as f:
@@ -79,12 +80,12 @@ class PromptExecutor:
         """Save analysis result to markdown report file"""
         try:
             # Create company directory if it doesn't exist
-            company_dir = self.data_dir / company_name.lower().replace(' ', '_')
+            company_dir = safe_company_dir(self.data_dir, company_name)
             company_dir.mkdir(exist_ok=True)
-            
-            # Markdown file path - use the analysis name provided by user
-            safe_analysis_name = analysis_name.lower().replace(' ', '_').replace('/', '_').replace('\\', '_')
-            markdown_file = company_dir / f"{safe_analysis_name}.md"
+
+            # Markdown file path - use the sanitized analysis name
+            safe_analysis = sanitize_name(analysis_name)
+            markdown_file = company_dir / f"{safe_analysis}.md"
             
             # Prepare the analysis content
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

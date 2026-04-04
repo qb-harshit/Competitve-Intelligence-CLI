@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from crawl4ai import AsyncWebCrawler
 from bs4 import BeautifulSoup
+from utils.sanitize import safe_company_path
 
 class PriceStockScraper:
     def __init__(self):
@@ -291,7 +292,7 @@ class PriceStockScraper:
     def save_pricing_data(self, company_name, pricing_data):
         """Save the pricing info to a file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             if not company_file.exists():
                 print(f"❌ Company file not found: {company_file}")
@@ -395,12 +396,15 @@ class PriceStockScraper:
             # Handle old format (just a number)
             return f"${price_info}"
 
-# Test function
-async def test_price_scraper():
-    """Try it out with a test website"""
-    scraper = PriceStockScraper()
-    success = await scraper.scrape_and_save_pricing("TestCompany", "https://stripe.com/pricing")
-    return success
-
 if __name__ == "__main__":
-    asyncio.run(test_price_scraper())
+    import sys
+    if len(sys.argv) < 3:
+        print("Usage: python -m scrapers.price_stock_scraper <company_name> <url>")
+        print("Example: python -m scrapers.price_stock_scraper Stripe https://stripe.com/pricing")
+        sys.exit(1)
+    company_name = sys.argv[1]
+    url = sys.argv[2]
+    scraper = PriceStockScraper()
+    scraper.data_dir.mkdir(parents=True, exist_ok=True)
+    success = asyncio.run(scraper.scrape_and_save_pricing(company_name, url))
+    sys.exit(0 if success else 1)

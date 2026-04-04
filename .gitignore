@@ -25,6 +25,10 @@ data/
 *~
 .DS_Store
 
+# Claude Code local state
+.claude/agent-memory/
+.claude/settings.json
+
 # Testing
 .pytest_cache/
 .coverage

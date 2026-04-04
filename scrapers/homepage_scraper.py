@@ -9,6 +9,7 @@ from pathlib import Path
 from crawl4ai import AsyncWebCrawler
 from bs4 import BeautifulSoup
 import re
+from utils.sanitize import safe_company_path
 
 class HomepageScraper:
     def __init__(self):
@@ -147,7 +148,7 @@ class HomepageScraper:
     def save_homepage_data(self, company_name, homepage_data):
         """Save homepage data to company JSON file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             if not company_file.exists():
                 print(f"❌ Company file not found: {company_file}")
@@ -196,12 +197,27 @@ class HomepageScraper:
             
         return success
 
-# Test function
-async def test_scraper():
-    """Test the scraper with Exa"""
-    scraper = HomepageScraper()
-    success = await scraper.scrape_and_save("Exa", "https://exa.ai/")
-    return success
-
 if __name__ == "__main__":
-    asyncio.run(test_scraper())
+    import sys
+    if len(sys.argv) < 3:
+        print("Usage: python -m scrapers.homepage_scraper <company_name> <url>")
+        print("Example: python -m scrapers.homepage_scraper Stripe https://stripe.com")
+        sys.exit(1)
+    company_name = sys.argv[1]
+    url = sys.argv[2]
+    scraper = HomepageScraper()
+    scraper.data_dir.mkdir(parents=True, exist_ok=True)
+    # Create company file if it doesn't exist
+    company_file = safe_company_path(scraper.data_dir, company_name)
+    if not company_file.exists():
+        import json as _json
+        _json.dump({
+            "company_name": company_name,
+            "created_at": datetime.now().isoformat(),
+            "last_updated": None,
+            "homepage": None,
+            "features": {},
+            "analysis_results": {}
+        }, open(company_file, 'w'), indent=2)
+    success = asyncio.run(scraper.scrape_and_save(company_name, url))
+    sys.exit(0 if success else 1)

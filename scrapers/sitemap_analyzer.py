@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 import requests
 from scrapers.homepage_scraper import HomepageScraper
+from utils.sanitize import safe_company_path
 
 class SitemapAnalyzer:
     def __init__(self):
@@ -31,32 +32,58 @@ class SitemapAnalyzer:
             print(f"❌ Error fetching sitemap: {e}")
             return None
     
-    def parse_sitemap(self, sitemap_content):
-        """Parse XML sitemap and extract URLs"""
+    def parse_sitemap(self, sitemap_content, _depth=0, _visited=None):
+        """Parse XML sitemap and extract URLs.
+
+        Includes depth limiting and cycle detection to prevent DoS
+        from malicious or self-referencing sitemaps.
+        """
+        MAX_DEPTH = 3
+        MAX_URLS = 5000
+
+        if _visited is None:
+            _visited = set()
+
+        if _depth > MAX_DEPTH:
+            print(f"⚠️ Sitemap nesting depth limit ({MAX_DEPTH}) reached, stopping recursion")
+            return []
+
         try:
             root = ET.fromstring(sitemap_content)
             urls = []
-            
-            # Handle different sitemap formats
+
             # Standard sitemap format
             for url_elem in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}url'):
                 loc_elem = url_elem.find('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
-                if loc_elem is not None:
+                if loc_elem is not None and loc_elem.text:
                     urls.append(loc_elem.text)
-            
+                    if len(urls) >= MAX_URLS:
+                        print(f"⚠️ URL limit ({MAX_URLS}) reached, stopping")
+                        return urls
+
             # Sitemap index format (contains other sitemaps)
             for sitemap_elem in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}sitemap'):
                 loc_elem = sitemap_elem.find('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
-                if loc_elem is not None:
-                    # Recursively fetch nested sitemaps
-                    nested_content = self.fetch_sitemap(loc_elem.text)
+                if loc_elem is not None and loc_elem.text:
+                    nested_url = loc_elem.text
+                    # Cycle detection
+                    if nested_url in _visited:
+                        print(f"⚠️ Skipping already-visited sitemap: {nested_url}")
+                        continue
+                    _visited.add(nested_url)
+                    nested_content = self.fetch_sitemap(nested_url)
                     if nested_content:
-                        nested_urls = self.parse_sitemap(nested_content)
+                        nested_urls = self.parse_sitemap(
+                            nested_content, _depth=_depth + 1, _visited=_visited
+                        )
                         urls.extend(nested_urls)
-            
+                        if len(urls) >= MAX_URLS:
+                            print(f"⚠️ URL limit ({MAX_URLS}) reached, stopping")
+                            return urls[:MAX_URLS]
+
             print(f"📊 Found {len(urls)} URLs in sitemap")
             return urls
-            
+
         except ET.ParseError as e:
             print(f"❌ Error parsing XML sitemap: {e}")
             return []
@@ -189,7 +216,7 @@ class SitemapAnalyzer:
     def save_feature_data(self, company_name, feature_data):
         """Save feature data to company JSON file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             if not company_file.exists():
                 print(f"❌ Company file not found: {company_file}")
@@ -303,7 +330,7 @@ class SitemapAnalyzer:
                 for idx in indices:
                     if 0 <= idx < len(category_list):
                         urls_to_scrape.extend(categories[category_list[idx]])
-            except:
+            except (ValueError, IndexError):
                 print("❌ Invalid selection, scraping all URLs")
                 urls_to_scrape = filtered_urls
         else:
@@ -332,12 +359,51 @@ class SitemapAnalyzer:
             print(f"❌ No feature data scraped for {company_name}")
             return False
 
-# Test function
-async def test_sitemap_analyzer():
-    """Test the sitemap analyzer"""
-    analyzer = SitemapAnalyzer()
-    success = await analyzer.analyze_and_scrape_sitemap("Exa", "https://exa.ai/sitemap.xml", ["api", "features"])
-    return success
-
 if __name__ == "__main__":
-    asyncio.run(test_sitemap_analyzer())
+    import sys
+    if len(sys.argv) < 3:
+        print("Usage: python -m scrapers.sitemap_analyzer <company_name> <sitemap_url> [keywords] [category]")
+        print("Example: python -m scrapers.sitemap_analyzer Stripe https://stripe.com/sitemap.xml features,pricing all")
+        print("Categories: all, features, products, pricing, customers, faq, api")
+        sys.exit(1)
+    company_name = sys.argv[1]
+    sitemap_url = sys.argv[2]
+    keywords = sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else None
+    # Optional category filter for non-interactive use (default: all)
+    category = sys.argv[4] if len(sys.argv) > 4 else "all"
+
+    analyzer = SitemapAnalyzer()
+    analyzer.scraper.data_dir.mkdir(parents=True, exist_ok=True)
+
+    async def run():
+        # Fetch and parse sitemap
+        sitemap_content = analyzer.fetch_sitemap(sitemap_url)
+        if not sitemap_content:
+            return False
+        all_urls = analyzer.parse_sitemap(sitemap_content)
+        if not all_urls:
+            print("No URLs found in sitemap")
+            return False
+        filtered_urls = analyzer.filter_urls_by_keywords(all_urls, keywords) if keywords else all_urls
+        if not filtered_urls:
+            print("No URLs match keywords")
+            return False
+        categories = analyzer.categorize_urls(filtered_urls)
+        # Select URLs by category
+        if category == "all":
+            urls_to_scrape = filtered_urls
+        elif category in categories:
+            urls_to_scrape = categories[category]
+        else:
+            urls_to_scrape = filtered_urls
+        if not urls_to_scrape:
+            print("No URLs to scrape")
+            return False
+        print(f"Scraping {len(urls_to_scrape)} URLs...")
+        feature_data = await analyzer.scrape_feature_pages(company_name, urls_to_scrape)
+        if feature_data:
+            return analyzer.save_feature_data(company_name, feature_data)
+        return False
+
+    success = asyncio.run(run())
+    sys.exit(0 if success else 1)

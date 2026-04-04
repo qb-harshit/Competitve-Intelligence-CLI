@@ -14,7 +14,14 @@ from scrapers.homepage_scraper import HomepageScraper
 from scrapers.sitemap_analyzer import SitemapAnalyzer
 from scrapers.price_stock_scraper import PriceStockScraper
 from scrapers.meta_seo_scraper import MetaSEOScraper
-from utils.prompt_executor import PromptExecutor
+from utils.sanitize import sanitize_name, safe_company_path, validate_url
+
+# PromptExecutor is optional — only needed for standalone mode with OpenAI
+try:
+    from utils.prompt_executor import PromptExecutor
+    HAS_OPENAI = True
+except ImportError:
+    HAS_OPENAI = False
 
 class CompetitiveIntelligenceCLI:
     def __init__(self):
@@ -135,9 +142,13 @@ class CompetitiveIntelligenceCLI:
         if not company_name:
             print("❌ Company name cannot be empty.")
             return None
-            
-        # Check if company already exists
-        company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+
+        # Sanitize and check if company already exists
+        try:
+            company_file = safe_company_path(self.data_dir, company_name)
+        except ValueError as e:
+            print(f"❌ Invalid company name: {e}")
+            return None
         if company_file.exists():
             print(f"✅ Company '{company_name}' already exists. Setting as current company.")
             self.current_company = company_name
@@ -208,11 +219,14 @@ class CompetitiveIntelligenceCLI:
         if not url:
             print("❌ URL cannot be empty.")
             return
-            
-        # Validate URL format
-        if not url.startswith(('http://', 'https://')):
-            url = 'https://' + url
-            
+
+        # Validate URL
+        try:
+            url = validate_url(url)
+        except ValueError as e:
+            print(f"❌ {e}")
+            return
+
         # Run the scraper
         try:
             scraper = HomepageScraper()
@@ -242,10 +256,13 @@ class CompetitiveIntelligenceCLI:
         if not sitemap_url:
             print("❌ Sitemap URL cannot be empty.")
             return
-            
-        # Validate URL format
-        if not sitemap_url.startswith(('http://', 'https://')):
-            sitemap_url = 'https://' + sitemap_url
+
+        # Validate URL
+        try:
+            sitemap_url = validate_url(sitemap_url)
+        except ValueError as e:
+            print(f"❌ {e}")
+            return
             
         # Get keywords
         keywords_input = self.safe_input("Enter keywords to filter URLs (comma-separated, or press Enter for all): ")
@@ -268,14 +285,19 @@ class CompetitiveIntelligenceCLI:
         self.safe_input("\nPress Enter to continue...")
 
     def run_analysis_prompt(self):
-        """Run analysis prompt on company data"""
+        """Run analysis prompt on company data (requires OpenAI API key in standalone mode)"""
         print("\n🔍 Run Analysis Prompt")
         print("-" * 30)
-        
+
+        if not HAS_OPENAI:
+            print("❌ OpenAI package not installed. This feature requires: pip install openai")
+            print("💡 When using Claude Code, analysis is done natively — just ask Claude to read the data files.")
+            return
+
         company_name = self.get_current_company()
         if not company_name:
             return
-        
+
         # Get available data sources
         executor = PromptExecutor()
         company_data = executor.load_company_data(company_name)
@@ -376,8 +398,12 @@ class CompetitiveIntelligenceCLI:
         if not company_name:
             return
             
-        company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
-        
+        try:
+            company_file = safe_company_path(self.data_dir, company_name)
+        except ValueError as e:
+            print(f"❌ Invalid company name: {e}")
+            return
+
         if not company_file.exists():
             print(f"❌ Company '{company_name}' not found.")
             return
@@ -430,11 +456,13 @@ class CompetitiveIntelligenceCLI:
         if not url:
             print("❌ URL cannot be empty.")
             return
-            
-        # Validate URL format
-        if not url.startswith(('http://', 'https://')):
-            url = 'https://' + url
-            
+
+        try:
+            url = validate_url(url)
+        except ValueError as e:
+            print(f"❌ {e}")
+            return
+
         # Run the price scraper
         try:
             scraper = PriceStockScraper()
@@ -464,11 +492,13 @@ class CompetitiveIntelligenceCLI:
         if not url:
             print("❌ URL cannot be empty.")
             return
-            
-        # Validate URL format
-        if not url.startswith(('http://', 'https://')):
-            url = 'https://' + url
-            
+
+        try:
+            url = validate_url(url)
+        except ValueError as e:
+            print(f"❌ {e}")
+            return
+
         # Run the SEO scraper
         try:
             scraper = MetaSEOScraper()

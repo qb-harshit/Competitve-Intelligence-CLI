@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from crawl4ai import AsyncWebCrawler
 from bs4 import BeautifulSoup
+from utils.sanitize import safe_company_path
 
 class MetaSEOScraper:
     def __init__(self):
@@ -339,7 +340,7 @@ class MetaSEOScraper:
     def save_seo_data(self, company_name, seo_data):
         """Save the SEO info to a file"""
         try:
-            company_file = self.data_dir / f"{company_name.lower().replace(' ', '_')}_data.json"
+            company_file = safe_company_path(self.data_dir, company_name)
             
             if not company_file.exists():
                 print(f"❌ Company file not found: {company_file}")
@@ -417,12 +418,15 @@ class MetaSEOScraper:
         
         return page_id
 
-# Test function
-async def test_seo_scraper():
-    """Try it out with a test website"""
-    scraper = MetaSEOScraper()
-    success = await scraper.scrape_and_save_seo("TestCompany", "https://stripe.com")
-    return success
-
 if __name__ == "__main__":
-    asyncio.run(test_seo_scraper())
+    import sys
+    if len(sys.argv) < 3:
+        print("Usage: python -m scrapers.meta_seo_scraper <company_name> <url>")
+        print("Example: python -m scrapers.meta_seo_scraper Stripe https://stripe.com")
+        sys.exit(1)
+    company_name = sys.argv[1]
+    url = sys.argv[2]
+    scraper = MetaSEOScraper()
+    scraper.data_dir.mkdir(parents=True, exist_ok=True)
+    success = asyncio.run(scraper.scrape_and_save_seo(company_name, url))
+    sys.exit(0 if success else 1)
