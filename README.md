@@ -194,8 +194,8 @@ competitive-intel-cli/
 
 ## Contributing
 
-Fork it, build on it, make it better. If you find a security issue, open an issue or DM me on [LinkedIn](https://www.linkedin.com/in/harshitjain-qback/).
+Fork it, build on it, make it better. If you find a security issue, open an issue or DM me on [LinkedIn](https://www.linkedin.com/in/harshitjain7/) or [X](https://x.com/harshitqback).
 
 ---
 
-Built by [Harshit Jain](https://www.qback.ai/) | [Newsletter](https://newsletter.qback.ai/)
+Built by [Harshit Jain](https://www.qback.ai/) | [LinkedIn](https://www.linkedin.com/in/harshitjain7/) | [X](https://x.com/harshitqback) | [Newsletter](https://newsletter.qback.ai/)
