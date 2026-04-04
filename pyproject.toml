@@ -26,11 +26,15 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "crawl4ai>=0.8.5",
     "beautifulsoup4>=4.12.0",
     "lxml>=5.3.0",
     "requests>=2.32.3",
 ]
+
+[project.optional-dependencies]
+# crawl4ai is optional — it pulls in litellm and 30+ transitive deps.
+# Install only if you need the scraping features.
+scraping = ["crawl4ai>=0.8.5"]
 
 [project.urls]
 Homepage = "https://github.com/qb-harshit/Competitve-Intelligence-CLI"

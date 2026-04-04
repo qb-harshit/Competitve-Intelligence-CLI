@@ -18,6 +18,22 @@ from pathlib import Path
 from competitive_intel.utils.sanitize import sanitize_name, safe_company_path, validate_url
 
 
+def _check_crawl4ai():
+    """Check if crawl4ai is installed. Exit with clear message if not."""
+    try:
+        import crawl4ai  # noqa: F401
+    except ImportError:
+        print("Error: crawl4ai is not installed.", file=sys.stderr)
+        print("", file=sys.stderr)
+        print("Scraping requires crawl4ai. Install it separately:", file=sys.stderr)
+        print("  pip install 'competitive-intel-cli[scraping]'", file=sys.stderr)
+        print("", file=sys.stderr)
+        print("Note: crawl4ai pulls in litellm and ~30 transitive dependencies.", file=sys.stderr)
+        print("Review the dependency chain before installing if supply chain", file=sys.stderr)
+        print("security is a concern for your environment.", file=sys.stderr)
+        sys.exit(1)
+
+
 def get_data_dir():
     """Get the data directory, creating it if needed."""
     data_dir = Path("data/companies")
@@ -90,6 +106,7 @@ def ensure_company_file(data_dir, company_name):
 
 def cmd_scrape_homepage(args):
     """Scrape a company homepage."""
+    _check_crawl4ai()
     from competitive_intel.scrapers.homepage_scraper import HomepageScraper
 
     url = validate_url(args.url)
@@ -112,6 +129,7 @@ def cmd_scrape_homepage(args):
 
 def cmd_scrape_sitemap(args):
     """Analyze sitemap and scrape pages."""
+    _check_crawl4ai()
     from competitive_intel.scrapers.sitemap_analyzer import SitemapAnalyzer
 
     sitemap_url = validate_url(args.url)
@@ -164,6 +182,7 @@ def cmd_scrape_sitemap(args):
 
 def cmd_scrape_pricing(args):
     """Scrape pricing data."""
+    _check_crawl4ai()
     from competitive_intel.scrapers.price_stock_scraper import PriceStockScraper
 
     url = validate_url(args.url)
@@ -181,6 +200,7 @@ def cmd_scrape_pricing(args):
 
 def cmd_scrape_seo(args):
     """Analyze SEO and meta tags."""
+    _check_crawl4ai()
     from competitive_intel.scrapers.meta_seo_scraper import MetaSEOScraper
 
     url = validate_url(args.url)
