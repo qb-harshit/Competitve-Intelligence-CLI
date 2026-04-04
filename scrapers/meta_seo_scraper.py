@@ -11,7 +11,6 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from crawl4ai import AsyncWebCrawler
 from bs4 import BeautifulSoup
-import requests
 
 class MetaSEOScraper:
     def __init__(self):
@@ -309,8 +308,6 @@ class MetaSEOScraper:
                 result = await crawler.arun(
                     url=url,
                     word_count_threshold=10,
-                    extraction_strategy="LLMExtractionStrategy",
-                    chunking_strategy="RegexChunking",
                     bypass_cache=True
                 )
                 

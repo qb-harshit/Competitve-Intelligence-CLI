@@ -12,6 +12,8 @@ from typing import Dict, List, Optional
 class PromptExecutor:
     def __init__(self):
         self.data_dir = Path("data/companies")
+        # Model configuration via environment variable (default: gpt-4o-mini)
+        self.model_name = os.getenv('OPENAI_MODEL', 'gpt-4o-mini')
         # Initialize OpenAI client (you'll need to set OPENAI_API_KEY environment variable)
         self.openai_client = None
         try:
@@ -20,7 +22,8 @@ class PromptExecutor:
                 self.openai_client = OpenAI(api_key=api_key)
         except Exception as e:
             print(f"⚠️ OpenAI not configured: {e}")
-            print("💡 Set OPENAI_API_KEY environment variable to enable AI analysis with GPT-5-mini")
+            print("💡 Set OPENAI_API_KEY environment variable to enable AI analysis")
+            print("💡 Optionally set OPENAI_MODEL to choose the model (default: gpt-4o-mini)")
         
     def load_company_data(self, company_name: str) -> Optional[Dict]:
         """Load company data from JSON file"""
@@ -160,19 +163,19 @@ class PromptExecutor:
                 content += f"Keywords: {meta_tags.get('keywords', 'Not found')}\n\n"
                 
                 # Add Open Graph tags
-                og_tags = meta_tags.get('og_tags', [])
+                og_tags = meta_tags.get('og_tags', {})
                 if og_tags:
                     content += "OPEN GRAPH TAGS:\n"
-                    for tag in og_tags:
-                        content += f"- {tag['property']}: {tag['content']}\n"
+                    for prop, value in og_tags.items():
+                        content += f"- og:{prop}: {value}\n"
                     content += "\n"
-                
+
                 # Add Twitter Card tags
-                twitter_tags = meta_tags.get('twitter_tags', [])
+                twitter_tags = meta_tags.get('twitter_tags', {})
                 if twitter_tags:
                     content += "TWITTER CARD TAGS:\n"
-                    for tag in twitter_tags:
-                        content += f"- {tag['name']}: {tag['content']}\n"
+                    for prop, value in twitter_tags.items():
+                        content += f"- twitter:{prop}: {value}\n"
                     content += "\n"
                 
                 # Add SEO analysis
@@ -283,13 +286,13 @@ class PromptExecutor:
         return chunks
     
     def run_ai_analysis(self, prompt: str, content: str, data_source: str) -> str:
-        """Run actual AI analysis using OpenAI GPT-5-mini with large context window"""
+        """Run actual AI analysis using OpenAI API"""
         try:
-            print("🤖 Running AI analysis with OpenAI GPT-5-mini (400K context window)...")
-            
-            # GPT-5-mini has 400,000 context window
-            # We'll reserve space for prompt and response, allowing ~350K tokens for content
-            max_content_tokens = 350000  # Reserve 50K tokens for prompt and response
+            print(f"🤖 Running AI analysis with {self.model_name}...")
+
+            # Conservative token limits that work across models
+            # Users with larger-context models can adjust via OPENAI_MAX_TOKENS env var
+            max_content_tokens = int(os.getenv('OPENAI_MAX_TOKENS', '100000'))
             max_content_length = max_content_tokens * 4  # Convert to character estimate
             
             original_content_length = len(content)
@@ -320,15 +323,14 @@ Content to Analyze:
 
 Please provide a comprehensive, detailed analysis based on the user's request. Use the full context available to provide thorough insights. You have access to a large context window, so be as detailed and comprehensive as possible."""
 
-            # Call OpenAI API with GPT-5-mini and large output tokens
+            # Call OpenAI API
             response = self.openai_client.chat.completions.create(
-                model="gpt-5-mini-2025-08-07",
+                model=self.model_name,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                max_completion_tokens=128000  # Use the full 128K output tokens
-                # Note: GPT-5-mini only supports default temperature (1)
+                temperature=0.3
             )
             
             analysis_result = response.choices[0].message.content.strip()
@@ -339,7 +341,7 @@ Please provide a comprehensive, detailed analysis based on the user's request. U
             formatted_result += f"Content Length: {len(content):,} characters (~{final_token_count:,} tokens)\n"
             formatted_result += f"Original Content Length: {original_content_length:,} characters (~{estimated_tokens:,} tokens)\n"
             formatted_result += f"Analysis Prompt: {prompt}\n"
-            formatted_result += f"Model: GPT-5-mini-2025-08-07 (400K context window, 128K max output tokens)\n"
+            formatted_result += f"Model: {self.model_name}\n"
             formatted_result += f"Output Tokens Used: ~{self.estimate_tokens(analysis_result):,} tokens\n\n"
             formatted_result += f"{analysis_result}\n"
             

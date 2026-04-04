@@ -125,42 +125,49 @@ class SitemapAnalyzer:
         
         return categories
     
-    async def scrape_feature_pages(self, company_name, urls):
-        """Scrape multiple feature pages"""
-        print(f"\n🕷️ Scraping {len(urls)} feature pages for {company_name}")
+    async def scrape_feature_pages(self, company_name, urls, max_concurrent=5):
+        """Scrape multiple feature pages concurrently"""
+        print(f"\n🕷️ Scraping {len(urls)} feature pages for {company_name} (max {max_concurrent} concurrent)")
         print("-" * 50)
-        
+
         scraped_data = {}
         successful_scrapes = 0
-        
-        for i, url in enumerate(urls, 1):
-            print(f"\n[{i}/{len(urls)}] Scraping: {url}")
-            
-            try:
-                # Scrape the page
-                homepage_data = await self.scraper.scrape_homepage(company_name, url)
-                
-                if homepage_data:
-                    # Create a feature name from the URL
-                    feature_name = self.create_feature_name(url)
-                    scraped_data[feature_name] = {
-                        "url": url,
-                        "content": homepage_data["content"],
-                        "scraped_at": homepage_data["scraped_at"],
-                        "content_length": homepage_data["clean_content_length"]
-                    }
-                    successful_scrapes += 1
-                    print(f"   ✅ Success: {homepage_data['clean_content_length']} characters")
-                else:
-                    print(f"   ❌ Failed to scrape")
-                    
-            except Exception as e:
-                print(f"   ❌ Error: {e}")
-        
+        semaphore = asyncio.Semaphore(max_concurrent)
+
+        async def scrape_one(i, url):
+            async with semaphore:
+                print(f"\n[{i}/{len(urls)}] Scraping: {url}")
+                try:
+                    homepage_data = await self.scraper.scrape_homepage(company_name, url)
+                    if homepage_data:
+                        print(f"   ✅ Success: {homepage_data['clean_content_length']} characters")
+                        return url, homepage_data
+                    else:
+                        print(f"   ❌ Failed to scrape")
+                        return url, None
+                except Exception as e:
+                    print(f"   ❌ Error: {e}")
+                    return url, None
+
+        # Run all scrapes concurrently (bounded by semaphore)
+        tasks = [scrape_one(i, url) for i, url in enumerate(urls, 1)]
+        results = await asyncio.gather(*tasks)
+
+        for url, homepage_data in results:
+            if homepage_data:
+                feature_name = self.create_feature_name(url)
+                scraped_data[feature_name] = {
+                    "url": url,
+                    "content": homepage_data["content"],
+                    "scraped_at": homepage_data["scraped_at"],
+                    "content_length": homepage_data["clean_content_length"]
+                }
+                successful_scrapes += 1
+
         print(f"\n📊 Scraping Summary:")
         print(f"   ✅ Successful: {successful_scrapes}/{len(urls)}")
         print(f"   ❌ Failed: {len(urls) - successful_scrapes}/{len(urls)}")
-        
+
         return scraped_data
     
     def create_feature_name(self, url):
@@ -258,7 +265,11 @@ class SitemapAnalyzer:
         print("7. API/Documentation only")
         print("8. Custom selection")
         
-        choice = input("Choose option (1-8): ").strip()
+        try:
+            choice = input("Choose option (1-8): ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("\n⚠️ Input cancelled.")
+            return False
         
         urls_to_scrape = []
         if choice == "1":
@@ -281,7 +292,11 @@ class SitemapAnalyzer:
                 if urls:
                     print(f"{i}. {category} ({len(urls)} URLs)")
             
-            selected = input("Enter category numbers (comma-separated): ").strip()
+            try:
+                selected = input("Enter category numbers (comma-separated): ").strip()
+            except (KeyboardInterrupt, EOFError):
+                print("\n⚠️ Input cancelled.")
+                return False
             try:
                 indices = [int(x.strip()) - 1 for x in selected.split(',')]
                 category_list = list(categories.keys())

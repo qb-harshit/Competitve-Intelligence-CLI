@@ -115,8 +115,6 @@ class HomepageScraper:
                 result = await crawler.arun(
                     url=url,
                     word_count_threshold=10,
-                    extraction_strategy="LLMExtractionStrategy",
-                    chunking_strategy="RegexChunking",
                     bypass_cache=True
                 )
                 
