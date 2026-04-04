@@ -1,4 +1,4 @@
-# Competitive Intelligence CLI
+# Competitive Intelligence CLI for Claude Code/ Cursor / Codex / OpenClaw / Hermes
 
 I got tired of paying for bloated competitive intel tools that cost $40k/year and give you the same recycled data everyone else has. So I built this.
 
