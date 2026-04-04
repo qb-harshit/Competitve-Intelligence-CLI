@@ -1,4 +1,4 @@
-crawl4ai>=0.7.4
+crawl4ai>=0.8.5
 beautifulsoup4>=4.12.0
 lxml>=5.3.0
-requests>=2.32.0
+requests>=2.32.3
